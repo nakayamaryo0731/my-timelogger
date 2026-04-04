@@ -83,6 +83,15 @@ export function useDeleteTag() {
   })
 }
 
+// タグIDとその全子孫タグのIDを取得
+export function getDescendantTagIds(tagId: string, tags: Tag[]): string[] {
+  const ids = [tagId]
+  for (const t of tags.filter(t => t.parent_id === tagId)) {
+    ids.push(...getDescendantTagIds(t.id, tags))
+  }
+  return ids
+}
+
 // 階層構造でタグを取得するユーティリティ
 export function buildTagTree(tags: Tag[]): (Tag & { children: Tag[] })[] {
   const tagMap = new Map<string, Tag & { children: Tag[] }>()
