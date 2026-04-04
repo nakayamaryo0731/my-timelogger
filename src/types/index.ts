@@ -9,6 +9,8 @@ export type {
   RecordUpdate,
 } from './database'
 
+export type ViewMode = 'day' | 'week' | 'month'
+
 // クライアント側の型
 export interface TimerState {
   isRunning: boolean
