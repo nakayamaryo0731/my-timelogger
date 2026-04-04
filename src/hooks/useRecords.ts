@@ -87,6 +87,24 @@ export function useRecordsByPeriod(startDate: Date | null, endDate: Date) {
   })
 }
 
+// タグIDリストで記録を取得
+export function useRecordsByTagIds(tagIds: string[]) {
+  return useQuery({
+    queryKey: [...RECORDS_KEY, 'byTags', ...tagIds.sort()],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('records')
+        .select('*')
+        .in('tag_id', tagIds)
+        .order('start_time', { ascending: false })
+
+      if (error) throw error
+      return data as Record[]
+    },
+    enabled: tagIds.length > 0,
+  })
+}
+
 // 記録作成
 export function useCreateRecord() {
   const queryClient = useQueryClient()

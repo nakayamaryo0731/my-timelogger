@@ -1,6 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { ChevronRight, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTags, buildTagTree } from '@/hooks/useTags'
 import { formatDuration } from '@/hooks/useRecords'
 import { getTagDisplayColor } from '@/lib/color'
@@ -26,6 +27,7 @@ interface TagWithDuration {
 
 export function TagBreakdownChart({ records }: TagBreakdownChartProps) {
   const { data: tags } = useTags()
+  const navigate = useNavigate()
   const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set())
 
   if (!tags || records.length === 0) {
@@ -142,12 +144,15 @@ export function TagBreakdownChart({ records }: TagBreakdownChartProps) {
     return (
       <div key={node.tag.id}>
         <div
-          className={`flex items-center gap-2 py-1 px-2 rounded ${hasChildren ? 'cursor-pointer hover:bg-accent/50' : ''}`}
+          className="flex items-center gap-2 py-1 px-2 rounded cursor-pointer hover:bg-accent/50"
           style={{ paddingLeft: depth * 16 + 8 }}
-          onClick={() => hasChildren && toggleExpand(node.tag.id)}
+          onClick={() => navigate(`/tags/${node.tag.id}/records`)}
         >
           {hasChildren ? (
-            <button className="w-4 h-4 flex items-center justify-center text-muted-foreground">
+            <button
+              className="w-4 h-4 flex items-center justify-center text-muted-foreground"
+              onClick={(e) => { e.stopPropagation(); toggleExpand(node.tag.id) }}
+            >
               {isExpanded ? (
                 <ChevronDown className="w-3 h-3" />
               ) : (
