@@ -143,25 +143,27 @@ export function DailyTrendChart({ records }: DailyTrendChartProps) {
         <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="colorCumulative" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+              <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
           <XAxis
             dataKey="date"
             tickFormatter={formatDateLabel}
             interval={tickInterval}
-            tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-            axisLine={{ stroke: 'hsl(var(--border))' }}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
+            axisLine={{ stroke: 'var(--border)' }}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(value: number) => {
               const hours = Math.floor(value / 3600)
-              return `${hours}h`
+              const minutes = Math.floor((value % 3600) / 60)
+              if (hours > 0) return `${hours}h`
+              return `${minutes}m`
             }}
-            tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
             axisLine={false}
             tickLine={false}
           />
@@ -169,7 +171,7 @@ export function DailyTrendChart({ records }: DailyTrendChartProps) {
           <Area
             type="monotone"
             dataKey="cumulative"
-            stroke="hsl(var(--primary))"
+            stroke="var(--primary)"
             strokeWidth={2}
             fill="url(#colorCumulative)"
           />
