@@ -85,15 +85,38 @@ export function TagBreakdownChart({ records }: TagBreakdownChartProps) {
     }
   }
 
-  // 円グラフ用データ（親タグレベル）
-  const chartData: ChartData[] = durationTree
-    .map(node => ({
-      id: node.tag.id,
-      name: node.tag.name,
-      value: node.duration,
-      color: getTagDisplayColor(node.tag, tags),
-    }))
-    .sort((a, b) => b.value - a.value)
+  // 円グラフ用データ（展開状態に連動）
+  const chartData: ChartData[] = []
+  for (const node of durationTree) {
+    if (expandedTags.has(node.tag.id) && node.children.length > 0) {
+      for (const child of node.children) {
+        chartData.push({
+          id: child.tag.id,
+          name: child.tag.name,
+          value: child.duration,
+          color: getTagDisplayColor(child.tag, tags),
+        })
+      }
+      // 親タグ自体に直接紐づく記録がある場合
+      const directDuration = directDurations.get(node.tag.id) ?? 0
+      if (directDuration > 0) {
+        chartData.push({
+          id: node.tag.id + '-direct',
+          name: node.tag.name + '（直接）',
+          value: directDuration,
+          color: getTagDisplayColor(node.tag, tags),
+        })
+      }
+    } else {
+      chartData.push({
+        id: node.tag.id,
+        name: node.tag.name,
+        value: node.duration,
+        color: getTagDisplayColor(node.tag, tags),
+      })
+    }
+  }
+  chartData.sort((a, b) => b.value - a.value)
 
   const totalDuration = chartData.reduce((sum, d) => sum + d.value, 0)
 
