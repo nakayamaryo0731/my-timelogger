@@ -1,6 +1,5 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { ChevronRight, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTags, buildTagTree } from '@/hooks/useTags'
 import { formatDuration } from '@/hooks/useRecords'
@@ -9,6 +8,8 @@ import type { Record, Tag } from '@/types'
 
 interface TagBreakdownChartProps {
   records: Record[]
+  expandedTags: Set<string>
+  onExpandedTagsChange: (tags: Set<string>) => void
 }
 
 interface ChartData {
@@ -25,10 +26,9 @@ interface TagWithDuration {
   children: TagWithDuration[]
 }
 
-export function TagBreakdownChart({ records }: TagBreakdownChartProps) {
+export function TagBreakdownChart({ records, expandedTags, onExpandedTagsChange }: TagBreakdownChartProps) {
   const { data: tags } = useTags()
   const navigate = useNavigate()
-  const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set())
 
   if (!tags || records.length === 0) {
     return (
@@ -121,15 +121,13 @@ export function TagBreakdownChart({ records }: TagBreakdownChartProps) {
   const totalDuration = chartData.reduce((sum, d) => sum + d.value, 0)
 
   const toggleExpand = (tagId: string) => {
-    setExpandedTags(prev => {
-      const next = new Set(prev)
-      if (next.has(tagId)) {
-        next.delete(tagId)
-      } else {
-        next.add(tagId)
-      }
-      return next
-    })
+    const next = new Set(expandedTags)
+    if (next.has(tagId)) {
+      next.delete(tagId)
+    } else {
+      next.add(tagId)
+    }
+    onExpandedTagsChange(next)
   }
 
   const CustomTooltip = ({
