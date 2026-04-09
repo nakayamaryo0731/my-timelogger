@@ -135,17 +135,23 @@ export function DailyTrendChart({ records, expandedTags }: DailyTrendChartProps)
     }
   }
 
-  // Build chart data: each date has a value per barTag key
+  // Build chart data: cumulative values per tag up to each date
+  const cumulatives = new Map<string, number>()
+  for (const bt of barTags) {
+    cumulatives.set(bt.key, 0)
+  }
+
   const chartData = allDates.map(dateStr => {
     const dayRecords = records.filter(
       r => formatDateKey(new Date(r.start_time)) === dateStr
     )
     const entry: { [key: string]: string | number } = { date: dateStr }
     for (const bt of barTags) {
-      const duration = dayRecords
+      const daily = dayRecords
         .filter(r => bt.tagIds.includes(r.tag_id))
         .reduce((sum, r) => sum + (r.duration ?? 0), 0)
-      entry[bt.key] = duration
+      cumulatives.set(bt.key, (cumulatives.get(bt.key) ?? 0) + daily)
+      entry[bt.key] = cumulatives.get(bt.key)!
     }
     return entry
   })
@@ -159,6 +165,22 @@ export function DailyTrendChart({ records, expandedTags }: DailyTrendChartProps)
 
   // Show fewer labels for readability
   const tickInterval = Math.max(1, Math.floor(chartData.length / 6))
+
+  // Compute daily durations for tooltip
+  const dailyDurations = new Map<string, Map<string, number>>()
+  for (const dateStr of allDates) {
+    const dayRecords = records.filter(
+      r => formatDateKey(new Date(r.start_time)) === dateStr
+    )
+    const tagDurations = new Map<string, number>()
+    for (const bt of barTags) {
+      const daily = dayRecords
+        .filter(r => bt.tagIds.includes(r.tag_id))
+        .reduce((sum, r) => sum + (r.duration ?? 0), 0)
+      if (daily > 0) tagDurations.set(bt.key, daily)
+    }
+    if (tagDurations.size > 0) dailyDurations.set(dateStr, tagDurations)
+  }
 
   const CustomTooltip = ({
     active,
@@ -175,21 +197,25 @@ export function DailyTrendChart({ records, expandedTags }: DailyTrendChartProps)
       const day = date.getDate()
       const weekday = ['日', '月', '火', '水', '木', '金', '土'][date.getDay()]
       const total = payload.reduce((sum, p) => sum + (p.value ?? 0), 0)
+      const dayDurations = dailyDurations.get(label)
 
       return (
         <div className="bg-popover border rounded-lg px-3 py-2 shadow-lg">
           <p className="font-medium">
             {month}月{day}日 ({weekday})
           </p>
-          {payload.filter(p => p.value > 0).map(p => (
-            <p key={p.dataKey} className="text-sm text-muted-foreground">
-              <span style={{ color: p.color }}>●</span> {p.name}: {formatDuration(p.value)}
-            </p>
-          ))}
-          {payload.length > 1 && total > 0 && (
-            <p className="text-sm font-medium mt-1 border-t pt-1">
-              合計: {formatDuration(total)}
-            </p>
+          <p className="text-sm text-primary font-medium">
+            累計: {formatDuration(total)}
+          </p>
+          {dayDurations && dayDurations.size > 0 && (
+            <div className="mt-1 border-t pt-1">
+              <p className="text-xs text-muted-foreground mb-0.5">この日:</p>
+              {payload.filter(p => dayDurations.has(p.dataKey)).map(p => (
+                <p key={p.dataKey} className="text-sm text-muted-foreground">
+                  <span style={{ color: p.color }}>●</span> {p.name}: {formatDuration(dayDurations.get(p.dataKey)!)}
+                </p>
+              ))}
+            </div>
           )}
         </div>
       )
